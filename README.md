@@ -1,66 +1,47 @@
-# Wayfair × Subconscious Hackathon Starter
+# Wayfair Shopping Agent (Track 1)
 
-Build AI agents on **Subconscious** (TIM-Qwen3.6) with the **Vercel AI SDK**. This repo gives you a working chat UI, long-running agent mode, example tools, and an MCP template — so you can focus on your track, not boilerplate.
+A **Track 1 — Consumer Shopping Experience** agent built on the [Subconscious hackathon starter](https://github.com/subconscious-systems/hack-webapp-starter). Describe what you want in plain English and the agent searches Wayfair with the right filters, returns product cards, and explains tradeoffs.
+
+**Stack:** Next.js · Subconscious (TIM-Qwen3.6) · Vercel AI SDK · Wayfair search via [Unwrangle](https://docs.unwrangle.com/wayfair-search-api/)
 
 **Sponsors:** Wayfair · Subconscious · Baseten · Cloudflare
 
 ---
 
-## Pick your track
+## What it does
 
-Choose one challenge. Your agent should use tools (APIs, MCP, functions) and talk to users through the built-in UI.
-
-### Track 1 — Consumer Shopping Experience
-
-Millions of customers shop for furniture on Wayfair every day.
-
-**Challenge:** Build an agent that improves discovery and the buyer experience.
-
-**Ideas to explore:**
-- Style or room-based product recommendations
-- “Help me furnish this room” from a photo or description
-- Compare options, explain tradeoffs, answer sizing questions
-- Guided search instead of endless filters
-
-### Track 2 — Supply Chain
-
-Wayfair and its supplier network move huge volumes of furniture worldwide.
-
-**Challenge:** Build an agent that improves Wayfair’s ability to manage its supply chain.
-
-**Ideas to explore:**
-- Track shipments, flag delays, summarize status
-- Answer “where is order X?” or “what’s at risk this week?”
-- Coordinate supplier updates, inventory, or routing decisions
-- Turn messy ops data into clear next steps
-
-### Track 3 — FinOps & Customer Service
-
-Wayfair runs ~$12B in revenue and serves ~22M customers a year.
-
-**Challenge:** Build an agent system that improves internal operations — financial operations or customer service.
-
-**Ideas to explore:**
-- Triage support tickets and draft responses
-- Look up order/billing history and explain charges
-- Summarize finance or ops metrics for a team
-- Route issues to the right team with context
+- **Natural-language search** — e.g. *"gray sectional for a small apartment under $1200"*
+- **Smart filters** — room, style, color, material, budget, sort order
+- **Product cards** — price, rating, colors, delivery, Quick Ship
+- **Live Wayfair data** — when `UNWRANGLE_API_KEY` is set
+- **Demo catalog fallback** — works offline without Unwrangle
+- **Room photos** — attach an image and ask for matching furniture
 
 ---
 
 ## Quick start
 
-**1. Get a Subconscious API key**
-
-Sign up at [subconscious.dev/platform](https://www.subconscious.dev/platform) and copy your key (`sky_...`).
-
-**2. Create a .env.local file with your Subconscious API key**
+**1. Install dependencies**
 
 ```bash
 pnpm install
-cp .env.example .env.local
-# Set SUBCONSCIOUS_API_KEY in .env.local
 ```
+
+**2. Set up environment variables**
+
+Create `.env.local` in the project root:
+
+```bash
+SUBCONSCIOUS_API_KEY=sky_your_key_here
+UNWRANGLE_API_KEY=your_unwrangle_key_here   # optional — enables live Wayfair results
+```
+
+| Variable | Required | Where to get it |
+|----------|----------|-----------------|
+| `SUBCONSCIOUS_API_KEY` | Yes | [subconscious.dev/platform](https://www.subconscious.dev/platform) |
+| `UNWRANGLE_API_KEY` | No | [unwrangle.com](https://unwrangle.com) — live product search (10 credits/search) |
+
+Without `UNWRANGLE_API_KEY`, the agent uses a built-in demo catalog and still generates real Wayfair search links.
 
 **3. Run the app**
 
@@ -70,95 +51,108 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-**4. Try the two modes**
+---
 
-- **Chat** — fast Q&A with demo tools (good for prototyping UX)
-- **Agent** — multi-step runs with search, long tasks, and MCP stubs (good for track demos)
+## How to use the agent
 
-Use **Image** to attach a photo (e.g. a photo of a room or box).
+### Chat mode (recommended)
+
+Best for quick product discovery. Type a description and send.
+
+**Example prompts:**
+
+- *"Gray sectional for a small apartment, budget under $1200"*
+- *"Modern farmhouse dining table that seats 6"*
+- *"Help me furnish a cozy reading nook under $500"*
+- *"Velvet accent chair in emerald green for a mid-century living room"*
+
+The agent will:
+1. Parse your description into search filters
+2. Call the `searchWayfairProducts` tool
+3. Show product cards in the chat
+4. Summarize top picks and explain tradeoffs
+
+### Agent mode
+
+Best for multi-step furnishing. Use when you want the agent to search several categories, compare options, and refine over multiple steps (up to 30 tool calls).
+
+**Example prompts:**
+
+- *"Furnish a 400 sq ft studio: sofa, bed, desk, and rug under $2500 total"*
+- *"Compare three gray sectionals under $1000 and recommend the best for a family with kids"*
+- *"I'm redoing my home office — find a desk, chair, and bookshelf in industrial style"*
+
+### Room photos
+
+1. Click **Image** in the chat input
+2. Upload a photo of your room
+3. Ask e.g. *"Find furniture that matches this style"*
+
+The agent describes what it sees, then searches for matching products.
+
+### Reading the results
+
+Each search shows:
+- **Live** badge — real Wayfair products (Unwrangle API)
+- **Demo** badge — built-in catalog fallback
+- **Filter chips** — room, color, budget, etc.
+- **Browse on Wayfair →** — opens the live search on wayfair.com
+- **Product cards** — click any card to open the product on Wayfair
 
 ---
 
-## How to build on this repo
+## How it works
 
-You mostly edit three places:
+```
+Your message
+    ↓
+Subconscious LLM (chat or agent mode)
+    ↓
+searchWayfairProducts tool
+    ↓
+┌─ UNWRANGLE_API_KEY set? ──────────────────┐
+│  YES → Live fetch from wayfair.com         │
+│  NO  → Demo catalog in lib/wayfair/        │
+└────────────────────────────────────────────┘
+    ↓
+Product cards + AI summary in chat
+```
+
+---
+
+## Project structure
 
 | What | Where |
 |------|--------|
-| Tools (APIs, data, actions) | `lib/tools/index.ts` |
-| Agent behavior & prompts | `lib/agents/index.ts` |
-| MCP integrations | `lib/tools/mcp-tools.ts` |
+| Wayfair search tool | `lib/tools/wayfair-search.ts` |
+| Live API client | `lib/wayfair/unwrangle.ts` |
+| Search + catalog logic | `lib/wayfair/search.ts` |
+| Demo product catalog | `lib/wayfair/catalog.ts` |
+| Agent prompts | `lib/agents/index.ts` |
+| Product card UI | `components/wayfair-search-results.tsx` |
+| Chat UI | `components/chat-app.tsx` |
+| API route | `app/api/chat/route.ts` |
 
-### Add a tool
+### Customize the agent
 
-Tools are functions your agent can call. Example:
-
-```typescript
-// lib/tools/index.ts
-export const searchProducts = tool({
-  description: "Search furniture by style, room, or keyword",
-  inputSchema: z.object({ query: z.string() }),
-  execute: async ({ query }) => {
-    // Call your API, mock data, or Cloudflare Worker
-    return { results: [] };
-  },
-});
-```
-
-Add it to `agentTools` in the same file, then customize the prompt in `lib/agents/index.ts` for your track.
-
-### Connect MCP
-
-MCP servers expose tools (files, APIs, databases). Wrap them as AI SDK tools — see `lib/tools/mcp-tools.ts`.
-
-```bash
-pnpm add @modelcontextprotocol/sdk
-```
-
-### Images (multimodal)
-
-The UI sends images as data URLs. Useful for room photos, screenshots, or docs. Details: `.agents/skills/subconscious-dev/references/multimodal.md`.
-
-### Long-running agents
-
-**Agent** mode runs up to 30 tool steps (`lib/agents/index.ts`). The API allows 5-minute runs (`app/api/chat/route.ts`). Increase either if your demo needs it.
-
----
-
-## What’s included
-
-- **Subconscious provider** — `lib/subconscious.ts`
-- **Chat + research agents** — `lib/agents/index.ts`
-- **Example tools** — weather, calculator, web search stub, long task
-- **Streaming API** — `app/api/chat/route.ts`
-- **Chat UI** — `components/chat-app.tsx`
-- **Subconscious API skill** — `.agents/skills/subconscious-dev/` (for Cursor/Codex)
-
-Re-install the skill anytime:
-
-```bash
-npx skills add https://github.com/subconscious-systems/skills --skill subconscious-dev
-```
-
----
-
-## Environment
-
-| Variable | Required |
-|----------|----------|
-| `SUBCONSCIOUS_API_KEY` | Yes — [get one here](https://www.subconscious.dev/platform) |
+- **Change shopping behavior** — edit prompts in `lib/agents/index.ts`
+- **Add more demo products** — edit `lib/wayfair/catalog.ts`
+- **Swap search provider** — replace `lib/wayfair/unwrangle.ts` with another API
+- **Adjust tool filters** — edit schema in `lib/tools/wayfair-search.ts`
 
 ---
 
 ## Deploy
 
-Set `SUBCONSCIOUS_API_KEY` on your host, then:
+Set environment variables on your host, then:
 
 ```bash
 pnpm build && pnpm start
 ```
 
-Works on Vercel, Cloudflare, or any Node host.
+Works on [Vercel](https://vercel.com), Cloudflare, or any Node host.
+
+**Vercel:** Project Settings → Environment Variables → add `SUBCONSCIOUS_API_KEY` and optionally `UNWRANGLE_API_KEY`.
 
 ---
 
@@ -166,5 +160,6 @@ Works on Vercel, Cloudflare, or any Node host.
 
 - [Subconscious Platform](https://www.subconscious.dev/platform) — API keys
 - [Subconscious Docs](https://docs.subconscious.dev)
+- [Unwrangle Wayfair Search API](https://docs.unwrangle.com/wayfair-search-api/)
+- [Hackathon starter repo](https://github.com/subconscious-systems/hack-webapp-starter)
 - [Vercel AI SDK — Agents](https://ai-sdk.dev/docs/agents/overview)
-- [Subconscious skills repo](https://github.com/subconscious-systems/skills)
