@@ -1,5 +1,6 @@
 import { tool } from "ai";
 import { z } from "zod";
+import { searchWayfairProducts } from "@/lib/tools/wayfair-search";
 
 /**
  * Example tools for the hackathon starter.
@@ -98,13 +99,17 @@ export const runLongTask = tool({
 });
 
 export const chatTools = {
+  searchWayfairProducts,
   getWeather,
   calculate,
 };
 
 export const agentTools = {
+  searchWayfairProducts,
   getWeather,
   calculate,
   webSearch,
   runLongTask,
 };
+
+export { searchWayfairProducts };

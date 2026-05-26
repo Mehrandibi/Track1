@@ -3,6 +3,10 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useMemo, useRef, useState } from "react";
+import {
+  isWayfairSearchResult,
+  WayfairSearchResults,
+} from "@/components/wayfair-search-results";
 
 type Mode = "chat" | "agent";
 
@@ -44,17 +48,26 @@ function MessagePart({
   if (part.type.startsWith("tool-")) {
     const label = part.type.replace("tool-", "");
     const state = "state" in part ? part.state : "unknown";
+    const output =
+      state === "output-available" && "output" in part ? part.output : undefined;
+
     return (
       <div
         key={`${messageId}-tool-${index}`}
-        className="mt-2 rounded-lg border border-[#FF5C28]/30 bg-[rgb(255_92_40/0.12)] px-3 py-2 text-xs"
+        className="mt-2 space-y-2"
       >
-        <div className="font-medium text-[#FF5C28]">Tool: {label}</div>
-        <div className="mt-1 text-zinc-400">
-          {state === "input-available" && "Calling…"}
-          {state === "output-available" && "Done"}
-          {state === "output-error" && "Error"}
+        <div className="rounded-lg border border-[#FF5C28]/30 bg-[rgb(255_92_40/0.12)] px-3 py-2 text-xs">
+          <div className="font-medium text-[#FF5C28]">Tool: {label}</div>
+          <div className="mt-1 text-zinc-400">
+            {state === "input-available" && "Searching Wayfair…"}
+            {state === "output-available" && "Done"}
+            {state === "output-error" && "Error"}
+          </div>
         </div>
+        {label === "searchWayfairProducts" &&
+          isWayfairSearchResult(output) && (
+            <WayfairSearchResults result={output} />
+          )}
       </div>
     );
   }
@@ -119,10 +132,10 @@ export function ChatApp() {
               Hackathon Starter
             </p>
             <h1 className="text-xl font-semibold tracking-tight text-white">
-              Chat + Agents on Subconscious
+              Wayfair Shopping Agent
             </h1>
             <p className="mt-1 text-sm text-zinc-400">
-              Wayfair · Subconscious · Baseten · Cloudflare
+              Track 1 · Describe what you want — get filtered Wayfair results
             </p>
           </div>
 
@@ -157,20 +170,16 @@ export function ChatApp() {
         <div className="mb-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4 text-sm text-zinc-400">
           {mode === "chat" ? (
             <p>
-              <span className="font-medium text-[#FF5C28]">Chat mode</span> — fast
-              replies with basic tools. Attach an image for multimodal reasoning
-              (use data URLs; see{" "}
-              <code className="rounded bg-zinc-900 px-1 text-zinc-200">
-                lib/subconscious.ts
-              </code>
-              ).
+              <span className="font-medium text-[#FF5C28]">Chat mode</span> —
+              describe furniture you want and the agent searches Wayfair with
+              the right filters (room, style, color, budget). Attach a room
+              photo for style-matched recommendations.
             </p>
           ) : (
             <p>
               <span className="font-medium text-[#FF5C28]">Agent mode</span> —
-              long-running multi-step agent with web search, background tasks, and
-              MCP tool stubs. Kick off research and let it run up to 30 tool
-              steps.
+              multi-step furnishing: search multiple categories, compare
+              options, refine filters, and build a full room recommendation.
             </p>
           )}
         </div>
@@ -182,12 +191,19 @@ export function ChatApp() {
                 Try something to get started
               </p>
               <ul className="mt-4 max-w-md space-y-2 text-sm">
-                <li>“What&apos;s the weather in Boston?”</li>
-                <li>“Calculate (17 * 23) + 100”</li>
-                <li>Attach a screenshot and ask what you see</li>
                 <li>
-                  Switch to Agent: “Research hackathon project ideas for retail
-                  AI”
+                  &ldquo;Gray sectional for a small apartment, budget under
+                  $1200&rdquo;
+                </li>
+                <li>
+                  &ldquo;Modern farmhouse dining table that seats 6&rdquo;
+                </li>
+                <li>
+                  &ldquo;Help me furnish a cozy reading nook under $500&rdquo;
+                </li>
+                <li>
+                  Attach a room photo: &ldquo;Find furniture that matches this
+                  style&rdquo;
                 </li>
               </ul>
             </div>
@@ -284,8 +300,8 @@ export function ChatApp() {
               onChange={(event) => setInput(event.target.value)}
               placeholder={
                 mode === "agent"
-                  ? "Kick off a long-running agent task…"
-                  : "Send a message…"
+                  ? "Describe a room to furnish or compare product options…"
+                  : "Describe what you're looking for on Wayfair…"
               }
               className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-2 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-[#FF5C28] focus:ring-2 focus:ring-[#FF5C28]/30"
               disabled={isBusy}
